@@ -10,6 +10,7 @@ driver_intel/*
 .vs/
 .vscode/
 .idea/
+.kiro
 *.swp
 *.swo
 *~
