@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "ida-pro": {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:13337/mcp",
+      "autoApprove": [
+        "server_health",
+        "survey_binary",
+        "lookup_funcs",
+        "search_text",
+        "list_globals",
+        "func_query",
+        "find_bytes",
+        "entity_query",
+        "int_convert",
+        "insn_query",
+        "find_regex",
+        "get_bytes",
+        "xref_query",
+        "xrefs_to",
+        "list_funcs",
+        "list_funcs",
+        "analyze_function",
+        "decompile",
+        "disasm",
+        "get_string",
+        "list_instances"
+      ]
+    }
+  }
+}

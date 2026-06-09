@@ -1,0 +1,10 @@
+CompileFlags:
+  Add:
+    - --target=x86_64-w64-mingw32
+    - -std=c++17
+    - -IE:/w64devkit/include
+    - -IE:/w64devkit/lib/gcc/x86_64-w64-mingw32/16.1.0/include/c++
+    - -IE:/w64devkit/lib/gcc/x86_64-w64-mingw32/16.1.0/include/c++/x86_64-w64-mingw32
+    - -IE:/w64devkit/lib/gcc/x86_64-w64-mingw32/16.1.0/include
+    - -D_WIN32
+    - -DUNICODE
