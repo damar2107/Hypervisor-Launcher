@@ -56,17 +56,29 @@ Result<DseInfo> DseHook::disable(const fs::path& winioDriverPath) {
     }
     uint64_t headerPa = headerResult.value();
     logger_.info("SeValidateImageHeader found");
-    char originalData[PATCH_SIZE]{};
-    char originalHeader[PATCH_SIZE]{};
-
-    winio_.readPhysical(dataPa, originalData, PATCH_SIZE);
-    winio_.readPhysical(headerPa, originalHeader, PATCH_SIZE);
+    
+    auto readData = winio_.readPhysical(dataPa, originalData_, PATCH_SIZE);
+    if (readData.isErr() || !readData.value()) {
+        winio_.unload();
+        return Result<DseInfo>::err(ERROR_READ_FAULT, "Failed to read original SeValidateImageData bytes");
+    }
+    
+    auto readHeader = winio_.readPhysical(headerPa, originalHeader_, PATCH_SIZE);
+    if (readHeader.isErr() || !readHeader.value()) {
+        winio_.unload();
+        return Result<DseInfo>::err(ERROR_READ_FAULT, "Failed to read original SeValidateImageHeader bytes");
+    }
+    
+    dataPa_ = dataPa;
+    headerPa_ = headerPa;
+    
     info.imageBase = dataPa;
     info.imageSize = headerPa;
     info.patchAddress = dataPa;
-    info.originalValue = *reinterpret_cast<uint32_t*>(originalData);
+    info.originalValue = *reinterpret_cast<uint32_t*>(originalData_);
     info.patchedValue = 0;
     info.variableName = "SeValidateImageData+Header";
+    
     winio_.writePhysical(dataPa, PATCH_BYTES, PATCH_SIZE);
     winio_.writePhysical(headerPa, PATCH_BYTES, PATCH_SIZE);
     patched_ = true;
@@ -137,7 +149,24 @@ Result<bool> DseHook::loadDriverAtomic(const fs::path& targetDriverPath,
 }
 
 Result<void> DseHook::restore(const DseInfo& /*info*/) {
-    logger_.ok("DSE Hook patches restored (atomic operation)");
+    if (!patched_) {
+        return Result<void>::ok();
+    }
+    
+    auto restoreData = winio_.writePhysical(dataPa_, originalData_, PATCH_SIZE);
+    if (restoreData.isErr() || !restoreData.value()) {
+        logger_.error("Failed to restore SeValidateImageData original bytes");
+        return Result<void>::err(ERROR_WRITE_FAULT, "SeValidateImageData restore failed");
+    }
+    
+    auto restoreHeader = winio_.writePhysical(headerPa_, originalHeader_, PATCH_SIZE);
+    if (restoreHeader.isErr() || !restoreHeader.value()) {
+        logger_.error("Failed to restore SeValidateImageHeader original bytes");
+        return Result<void>::err(ERROR_WRITE_FAULT, "SeValidateImageHeader restore failed");
+    }
+    
+    patched_ = false;
+    logger_.ok("DSE Hook patches restored (SeValidateImageData & SeValidateImageHeader)");
     return Result<void>::ok();
 }
 

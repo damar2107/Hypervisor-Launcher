@@ -24,6 +24,11 @@ private:
     ILogger& logger_;
     WinIo64Driver winio_;
     bool patched_ = false;
+    
+    uint64_t dataPa_ = 0;
+    uint64_t headerPa_ = 0;
+    unsigned char originalData_[6] = {};
+    unsigned char originalHeader_[6] = {};
 
     static constexpr unsigned char SE_VALIDATE_IMAGE_DATA_PATTERN[] = {
         0x48, 0x83, 0xEC, 0x48, 0x48, 0x8B, 0x05, 0x00, 0x00, 0x00, 0x00,

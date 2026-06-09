@@ -111,7 +111,7 @@ bool DseRtCore64::findCiOptionsAddress(uint64_t kernelImageBase, uint64_t* outAd
     if (buildNumber < 16299) {
         for (ULONG i = 0; i < 0x48; i += hs.len) {
             hde64_disasm(CiInitialize + i, &hs);
-            if (hs.flags & F_ERROR) { FreeLibrary(hLib); return false; }
+            if (hs.len == 0 || (hs.flags & F_ERROR)) { FreeLibrary(hLib); return false; }
             if (hs.len == 5 && CiInitialize[i] == 0xE9) {
                 cipOff = *reinterpret_cast<LONG*>(CiInitialize + i + 1);
                 CipInitialize = CiInitialize + i + 5 + cipOff;
@@ -122,7 +122,7 @@ bool DseRtCore64::findCiOptionsAddress(uint64_t kernelImageBase, uint64_t* outAd
         ULONG step = 0;
         for (ULONG i = 0; i < 0x6E; i += hs.len) {
             hde64_disasm(CiInitialize + i, &hs);
-            if (hs.flags & F_ERROR) { FreeLibrary(hLib); return false; }
+            if (hs.len == 0 || (hs.flags & F_ERROR)) { FreeLibrary(hLib); return false; }
 
             if (step == 0 && hs.len == 3 && CiInitialize[i] == 0x4C
                 && CiInitialize[i+1] == 0x8B && CiInitialize[i+2] == 0xCB) step = 1;
@@ -152,7 +152,7 @@ bool DseRtCore64::findCiOptionsAddress(uint64_t kernelImageBase, uint64_t* outAd
     hs = {};
     for (ULONG i = 0; i < 0x4A; i += hs.len) {
         hde64_disasm(CipInitialize + i, &hs);
-        if (hs.flags & F_ERROR) { FreeLibrary(hLib); return false; }
+        if (hs.len == 0 || (hs.flags & F_ERROR)) { FreeLibrary(hLib); return false; }
 
         if (hs.len == 6 &&
             ((CipInitialize[i] == 0x89 && CipInitialize[i+1] == 0x0D) ||
