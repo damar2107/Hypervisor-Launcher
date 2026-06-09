@@ -106,9 +106,11 @@ bool VbsManager::disable(const VbsState& current) {
 
 bool VbsManager::revert() {
     bool anyReverted = false;
-
     DWORD origVBS = Registry::getDwordOr(HKEY_LOCAL_MACHINE, J4VA_REG_KEY, "OrigVBS", 0);
-    if (origVBS == 1) {
+    DWORD curVBS  = Registry::getDwordOr(HKEY_LOCAL_MACHINE,
+        "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard",
+        "EnableVirtualizationBasedSecurity", 0);
+    if (origVBS == 1 || curVBS == 0) {
         Registry::setDword(HKEY_LOCAL_MACHINE,
             "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard",
             "EnableVirtualizationBasedSecurity", 1);
@@ -118,7 +120,10 @@ bool VbsManager::revert() {
     }
 
     DWORD origHVCI = Registry::getDwordOr(HKEY_LOCAL_MACHINE, J4VA_REG_KEY, "OrigHVCI", 0);
-    if (origHVCI == 1) {
+    DWORD curHVCI  = Registry::getDwordOr(HKEY_LOCAL_MACHINE,
+        "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+        "Enabled", 0);
+    if (origHVCI == 1 || curHVCI == 0) {
         Registry::setDword(HKEY_LOCAL_MACHINE,
             "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
             "Enabled", 1);
@@ -128,15 +133,22 @@ bool VbsManager::revert() {
     }
 
     DWORD origHyp = Registry::getDwordOr(HKEY_LOCAL_MACHINE, J4VA_REG_KEY, "OrigHypervisor", 0);
-    if (origHyp == 1) {
-        system("bcdedit /set hypervisorlaunchtype auto >nul 2>&1");
-        Registry::deleteValue(HKEY_LOCAL_MACHINE, J4VA_REG_KEY, "OrigHypervisor");
-        logger_.ok("Windows Hypervisor re-enabled (bcdedit hypervisorlaunchtype auto).");
-        anyReverted = true;
+    std::string hypType = getHypervisorLaunchType();
+    std::string hypLower = hypType;
+    std::transform(hypLower.begin(), hypLower.end(), hypLower.begin(), ::tolower);
+    if (origHyp == 1 || hypLower == "off" || hypType.empty()) {
+        int ret = system("bcdedit /set hypervisorlaunchtype auto >nul 2>&1");
+        if (ret == 0) {
+            Registry::deleteValue(HKEY_LOCAL_MACHINE, J4VA_REG_KEY, "OrigHypervisor");
+            logger_.ok("Windows Hypervisor re-enabled (bcdedit hypervisorlaunchtype auto).");
+            anyReverted = true;
+        } else {
+            logger_.error("Failed to re-enable hypervisor via bcdedit.");
+        }
     }
 
     if (!anyReverted) {
-        logger_.info("Nothing to revert. No previous changes found.");
+        logger_.info("All settings already at default. No changes needed.");
     } else {
         logger_.warn("=== REBOOT REQUIRED ===");
         logger_.warn("Changes require a system restart to take effect.");
