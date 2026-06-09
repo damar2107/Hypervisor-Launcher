@@ -310,6 +310,7 @@ int main() {
         auto loadResult = hook->loadDriverAtomic(driverPath, config.serviceName);
         if (loadResult.isErr() || !loadResult.value()) {
             logger.error("DSE Hook failed to load driver.");
+            bypass->restore(dseInfo);
             bypass->cleanup();
             pause(); return 1;
         }
