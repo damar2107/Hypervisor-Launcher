@@ -141,6 +141,16 @@ Result<bool> DseHook::loadDriverAtomic(const fs::path& targetDriverPath,
     CloseServiceHandle(svc);
     CloseServiceHandle(scm);
 
+    auto restoreData = winio_.writePhysical(dataPa_, originalData_, PATCH_SIZE);
+    auto restoreHeader = winio_.writePhysical(headerPa_, originalHeader_, PATCH_SIZE);
+    
+    if ((restoreData.isOk() && restoreData.value()) &&
+        (restoreHeader.isOk() && restoreHeader.value())) {
+        patched_ = false;
+        logger_.ok("Kernel patches restored");
+    } else {
+        logger_.warn("Failed to restore kernel patches");
+    }
     if (ok) {
         logger_.ok("Target driver loaded successfully via DSE Hook");
     }
